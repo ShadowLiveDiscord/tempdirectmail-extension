@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tempdirectmail</title>
+<style>
+  :root {
+    --bg: #0a0a10;
+    --surface: #13131c;
+    --surface-2: #1a1a26;
+    --border: rgba(255,255,255,0.07);
+    --text: #f1f1f3;
+    --dim: #7e7d96;
+    --acc: #6d5bff;
+    --acc2: #ec4899;
+    --green: #22d3a5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 340px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  /* ---- Header ---- */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-icon {
+    width: 30px; height: 30px;
+    background: var(--acc);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .header-info { flex: 1; }
+  .header-title { font-weight: 700; font-size: 13px; color: var(--text); }
+  .header-sub { font-size: 10px; color: var(--dim); margin-top: 1px; }
+  .badge-chip {
+    background: var(--acc);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    display: none;
+  }
+  .badge-chip.visible { display: block; }
+
+  /* ---- Address card ---- */
+  .addr-card {
+    margin: 10px 12px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .addr-label {
+    font-size: 10px;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 8px 12px 4px;
+  }
+  .addr-row {
+    display: flex;
+    align-items: center;
+    padding: 0 6px 0 12px;
+    gap: 6px;
+  }
+  .addr-text {
+    flex: 1;
+    font-size: 12px;
+    font-family: "SF Mono", "Consolas", "Courier New", monospace;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    cursor: pointer;
+    padding: 4px 0;
+    transition: color 0.15s;
+  }
+  .addr-text.loading { color: var(--dim); font-style: italic; font-family: inherit; cursor: default; }
+  .addr-text:not(.loading):hover { color: var(--acc); }
+  .btn-copy {
+    flex-shrink: 0;
+    background: var(--acc);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+    margin: 4px 0;
+  }
+  .btn-copy:hover { background: #7c6fff; }
+  .btn-copy:disabled { background: var(--surface-2); color: var(--dim); cursor: default; }
+  .btn-copy.copied { background: var(--green); color: #0a1a14; }
+
+  /* TTL bar */
+  .ttl-bar-wrap {
+    height: 3px;
+    background: var(--surface-2);
+    margin: 4px 12px 0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .ttl-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--acc), var(--acc2));
+    width: 100%;
+    transition: width 8s linear;
+    border-radius: 999px;
+  }
+  .addr-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 8px;
+  }
+  .ttl-label { font-size: 10px; color: var(--dim); white-space: nowrap; }
+  .ttl-select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-size: 11px;
+    padding: 3px 6px;
+    cursor: pointer;
+    outline: none;
+  }
+  .expires-text { font-size: 10px; color: var(--dim); margin-left: auto; white-space: nowrap; }
+
+  /* ---- Actions ---- */
+  .actions {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px 10px;
+  }
+  .btn-action {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface);
+    color: var(--dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .btn-action:hover:not(:disabled) { background: var(--surface-2); color: var(--text); border-color: rgba(255,255,255,0.13); }
+  .btn-action.primary { background: var(--acc); color: #fff; border-color: transparent; }
+  .btn-action.primary:hover:not(:disabled) { background: #7c6fff; }
+  .btn-action:disabled { opacity: 0.38; cursor: default; }
+
+  /* ---- Inbox ---- */
+  .inbox-section { border-top: 1px solid var(--border); }
+  .inbox-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px 6px;
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+    animation: pulse 2s infinite;
+  }
+  .live-dot.off { background: var(--dim); animation: none; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .inbox-title {
+    font-size: 10px;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex: 1;
+  }
+  .unread-badge {
+    background: var(--acc2);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    display: none;
+  }
+  .unread-badge.visible { display: block; }
+  .btn-refresh {
+    background: none;
+    border: none;
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 15px;
+    padding: 2px 4px;
+    transition: color 0.15s;
+    line-height: 1;
+  }
+  .btn-refresh:hover { color: var(--acc); }
+
+  .messages { max-height: 200px; overflow-y: auto; }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  .msg-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .msg-item:last-child { border-bottom: none; }
+  .msg-item:hover { background: var(--surface); }
+  .msg-avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .msg-from {
+    font-size: 12px;
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+  .msg-time { font-size: 10px; color: var(--dim); flex-shrink: 0; }
+  .msg-subject {
+    font-size: 11px;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .empty { padding: 20px 12px; text-align: center; color: var(--dim); font-size: 12px; }
+
+  /* ---- History ---- */
+  .history-section { border-top: 1px solid var(--border); }
+  .history-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    width: 100%;
+    color: var(--dim);
+    font-size: 10px;
+    text-align: left;
+    transition: color 0.15s;
+  }
+  .history-toggle:hover { color: var(--text); }
+  .h-arrow { font-size: 10px; transition: transform 0.18s; display: inline-block; }
+  .history-toggle.open .h-arrow { transform: rotate(90deg); }
+  .h-label { text-transform: uppercase; letter-spacing: 0.05em; flex: 1; }
+  .history-list { display: none; padding-bottom: 4px; }
+  .history-list.open { display: block; }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .history-item:hover { background: var(--surface); }
+  .history-addr {
+    flex: 1;
+    font-size: 11px;
+    font-family: "SF Mono", "Consolas", "Courier New", monospace;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .history-item.active .history-addr { color: var(--acc); }
+  .history-copy {
+    background: none;
+    border: none;
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 4px;
+    transition: color 0.15s;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .history-copy:hover { color: var(--acc); }
+
+  /* ---- Footer ---- */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer a {
+    font-size: 11px;
+    color: var(--dim);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .footer a:hover { color: var(--acc); }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-icon">&#9993;</div>
+  <div class="header-info">
+    <div class="header-title">Tempdirectmail</div>
+    <div class="header-sub">Email temporaire instantan&#233;</div>
+  </div>
+  <div class="badge-chip" id="headerBadge">0</div>
+</div>
+
+<!-- Address card -->
+<div class="addr-card">
+  <div class="addr-label">Adresse temporaire</div>
+  <div class="addr-row">
+    <div class="addr-text loading" id="addressText" title="Cliquer pour copier">G&#233;n&#233;ration en cours...</div>
+    <button class="btn-copy" id="copyBtn" disabled>Copier</button>
+  </div>
+  <div class="ttl-bar-wrap">
+    <div class="ttl-bar" id="ttlBar"></div>
+  </div>
+  <div class="addr-meta">
+    <span class="ttl-label">Dur&#233;e :</span>
+    <select class="ttl-select" id="ttlSelect">
+      <option value="10">10 min</option>
+      <option value="30" selected>30 min</option>
+      <option value="60">1 heure</option>
+      <option value="120">2 heures</option>
+      <option value="240">4 heures</option>
+    </select>
+    <span class="expires-text" id="expiresText"></span>
+  </div>
+</div>
+
+<!-- Actions -->
+<div class="actions">
+  <button class="btn-action" id="generateBtn">&#8635; Nouvelle</button>
+  <button class="btn-action primary" id="fillBtn" disabled>&#9993; Remplir</button>
+  <button class="btn-action" id="openSiteBtn">&#8599; Site</button>
+</div>
+
+<!-- Inbox -->
+<div class="inbox-section">
+  <div class="inbox-header">
+    <span class="live-dot off" id="liveDot"></span>
+    <span class="inbox-title">Bo&#238;te de r&#233;ception</span>
+    <span class="unread-badge" id="unreadBadge">0</span>
+    <button class="btn-refresh" id="refreshBtn" title="Actualiser">&#8635;</button>
+  </div>
+  <div class="messages" id="messages">
+    <div class="empty">En attente d&#8217;un email...</div>
+  </div>
+</div>
+
+<!-- History -->
+<div class="history-section">
+  <button class="history-toggle" id="historyToggle">
+    <span class="h-arrow">&#9656;</span>
+    <span class="h-label">Adresses r&#233;centes</span>
+  </button>
+  <div class="history-list" id="historyList"></div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <a href="https://tempdirectmail.com/app" target="_blank">Ouvrir le site</a>
+  <a href="https://tempdirectmail.com/login" target="_blank">Mon compte</a>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
